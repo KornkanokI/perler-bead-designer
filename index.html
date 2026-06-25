@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 MARD Perler Bead Designer - Web Version</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        /* Menu Bar */
+        .menubar {
+            background: #2c3e50;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            gap: 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .menubar span {
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 3px;
+        }
+
+        .menubar span:hover {
+            background: #34495e;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            background: #34495e;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        button.active {
+            background: #e74c3c;
+        }
+
+        /* Main Container */
+        .container {
+            display: flex;
+            height: calc(100vh - 110px);
+            gap: 10px;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        /* Panels */
+        .panel {
+            background: white;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            overflow: auto;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .panel-header {
+            font-weight: bold;
+            padding: 10px;
+            background: #ecf0f1;
+            border-bottom: 1px solid #bdc3c7;
+            cursor: move;
+            user-select: none;
+        }
+
+        .panel-content {
+            padding: 10px;
+        }
+
+        /* Left Panel - Color Palette */
+        .left-panel {
+            width: 220px;
+            flex-shrink: 0;
+        }
+
+        .color-categories {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+
+        .color-category-btn {
+            padding: 6px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            border: 1px solid #999;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: transform 0.1s;
+        }
+
+        .color-category-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 3px;
+        }
+
+        .color-swatch {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 1px solid #999;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: bold;
+        }
+
+        .color-swatch:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 5px rgba(0,0,0,0.3);
+        }
+
+        .color-swatch.selected {
+            border: 2px solid #000;
+            box-shadow: 0 0 0 2px white, 0 0 0 4px #000;
+        }
+
+        /* Center Panel - Canvas */
+        .center-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #canvas {
+            flex: 1;
+            border: 2px solid #7f8c8d;
+            background: white;
+            cursor: crosshair;
+            image-rendering: pixelated;
+        }
+
+        /* Right Panel - Color Usage */
+        .right-panel {
+            width: 280px;
+            flex-shrink: 0;
+        }
+
+        .color-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        .color-table th,
+        .color-table td {
+            border: 1px solid #bdc3c7;
+            padding: 6px;
+            text-align: left;
+        }
+
+        .color-table th {
+            background: #ecf0f1;
+            font-weight: bold;
+        }
+
+        .color-table tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+
+        .color-sample {
+            width: 100%;
+            height: 16px;
+            border: 1px solid #999;
+            border-radius: 2px;
+        }
+
+        /* Bottom Panel - Status */
+        .statusbar {
+            background: #ecf0f1;
+            border-top: 1px solid #bdc3c7;
+            padding: 8px 20px;
+            font-size: 12px;
+            color: #666;
+            height: auto;
+        }
+
+        /* Project Info */
+        .project-info {
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        .project-info div {
+            margin: 4px 0;
+        }
+
+        /* Input Controls */
+        .control-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .control-group label {
+            font-size: 12px;
+            width: 80px;
+        }
+
+        .control-group input,
+        .control-group select {
+            padding: 5px;
+            border: 1px solid #bdc3c7;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            border-radius: 5px;
+            width: 80%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: black;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .left-panel,
+            .right-panel {
+                width: 100%;
+            }
+
+            #canvas {
+                max-height: 400px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .menubar,
+            .toolbar {
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+
+            .menubar span,
+            button {
+                font-size: 11px;
+                padding: 5px 8px;
+            }
+
+            .color-categories {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .color-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+
+        /* Current Color Display */
+        .current-color {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 10px;
+            background: #f9f9f9;
+            border: 1px solid #bdc3c7;
+            border-radius: 3px;
+            margin-top: 10px;
+        }
+
+        .color-box {
+            width: 50px;
+            height: 50px;
+            border: 1px solid #999;
+            border-radius: 3px;
+        }
+
+        .color-info {
+            flex: 1;
+        }
+
+        .color-info div {
+            font-size: 12px;
+            margin: 3px 0;
+        }
+
+        .color-code {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .grid-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .grid-controls input {
+            width: 60px;
+            padding: 5px;
+            border: 1px solid #bdc3c7;
+            border-radius: 3px;
+        }
+
+        .grid-controls button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Menu Bar -->
+<div class="menubar">
+    <span onclick="showMenu('file')">📁 File</span>
+    <span onclick="showMenu('edit')">✏️ Edit</span>
+    <span onclick="showMenu('view')">👁️ View</span>
+    <span onclick="showMenu('help')">❓ Help</span>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+    <button onclick="selectTool('pencil')" class="active">✏️ Pencil</button>
+    <button onclick="selectTool('eraser')">🗑️ Eraser</button>
+    <button onclick="fillCanvas()">🪣 Fill</button>
+    <button onclick="clearCanvas()">🧹 Clear</button>
+    <button onclick="exportPNG()">💾 Export PNG</button>
+    <button onclick="saveProject()">💽 Save</button>
+    <button onclick="loadProject()">📂 Load</button>
+</div>
+
+<!-- Main Container -->
+<div class="container">
+    <!-- Left Panel: Color Palette -->
+    <div class="panel left-panel">
+        <div class="panel-header">🎨 Palette (MARD Colors)</div>
+        <div class="panel-content">
+            <div style="margin-bottom: 10px; font-size: 12px; font-weight: bold; border-bottom: 1px solid #bdc3c7; padding-bottom: 8px;">Categories</div>
+            <div class="color-categories" id="categories"></div>
+
+            <div style="margin-bottom: 10px; margin-top: 10px; font-size: 12px; font-weight: bold; border-bottom: 1px solid #bdc3c7; padding-bottom: 8px;">Colors</div>
+            <div class="color-grid" id="colorGrid"></div>
+
+            <div class="current-color">
+                <div class="color-box" id="currentColorBox"></div>
+                <div class="color-info">
+                    <div class="color-code" id="currentColorCode">A1</div>
+                    <div id="currentColorHex">#FAF4C8</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Center Panel: Canvas -->
+    <div class="panel center-panel">
+        <div class="panel-header">🎯 Canvas (Click to draw)</div>
+        <div class="panel-content" style="flex: 1; display: flex; flex-direction: column;">
+            <div class="grid-controls">
+                <label>Grid:</label>
+                <input type="number" id="gridSize" value="50" min="8" max="100">
+                <button onclick="initCanvas()">Apply</button>
+            </div>
+            <canvas id="canvas"></canvas>
+        </div>
+    </div>
+
+    <!-- Right Panel: Color Usage -->
+    <div class="panel right-panel">
+        <div class="panel-header">📊 Color Usage</div>
+        <div class="panel-content">
+            <table class="color-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Color</th>
+                        <th>Count</th>
+                        <th>%</th>
+                    </tr>
+                </thead>
+                <tbody id="colorUsageTable">
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #999;">No colors used yet</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="project-info" style="margin-top: 15px; border-top: 1px solid #bdc3c7; padding-top: 10px;">
+                <div style="font-weight: bold; margin-bottom: 8px;">Project Info</div>
+                <div>Grid: <span id="gridInfo">50x50</span></div>
+                <div>Total Beads: <span id="totalBeads">2500</span></div>
+                <div>Colors Used: <span id="colorsUsed">0</span></div>
+                <div style="margin-top: 10px; font-size: 10px; color: #999;">
+                    Source: pixel-beads.com/mard-bead-color-chart
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Bar -->
+<div class="statusbar">
+    <span id="statusText">Ready | Tool: Pencil | Selected: A1 (#FAF4C8)</span>
+</div>
+
+<!-- File Menu Modal -->
+<div id="fileModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('fileModal')">&times;</span>
+        <h2>File</h2>
+        <button onclick="newProject()" style="width: 100%; margin-bottom: 10px;">New Project</button>
+        <button onclick="exportPNG()" style="width: 100%; margin-bottom: 10px;">Export as PNG</button>
+        <button onclick="saveProject()" style="width: 100%; margin-bottom: 10px;">Save Project</button>
+        <button onclick="loadProject()" style="width: 100%;">Load Project</button>
+    </div>
+</div>
+
+<!-- Help Modal -->
+<div id="helpModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('helpModal')">&times;</span>
+        <h2>Help</h2>
+        <p><strong>How to use:</strong></p>
+        <ul>
+            <li>Select a color from the left panel</li>
+            <li>Click and drag on the canvas to draw</li>
+            <li>Right-click to erase</li>
+            <li>Use toolbar to switch tools</li>
+            <li>Export as PNG when done</li>
+        </ul>
+        <p style="margin-top: 15px; font-size: 12px; color: #666;">
+            <strong>Source:</strong> pixel-beads.com/mard-bead-color-chart<br>
+            <strong>Educational & Personal Use Only</strong>
+        </p>
+    </div>
+</div>
+
+<script>
+const MARD_COLORS = {
+    'A1': '#FAF4C8', 'A10': '#F77C31', 'A11': '#FFDD99', 'A12': '#FE9F72', 'A13': '#FFC365',
+    'A14': '#FD543D', 'A15': '#FFF365', 'A16': '#FFFF9F', 'A17': '#FFE36E', 'A18': '#FEBE7D',
+    'A19': '#FD7C72', 'A2': '#FFFFD5', 'A20': '#FFD568', 'A21': '#FFE395', 'A22': '#F4F57D',
+    'A23': '#E6C9B7', 'A24': '#F7F8A2', 'A25': '#FFD67D', 'A26': '#FFC830', 'A3': '#FEFF8B',
+    'A4': '#FBED56', 'A5': '#F4D738', 'A6': '#FEAC4C', 'A7': '#FE8B4C', 'A8': '#FFDA45',
+    'A9': '#FF995B', 'B1': '#E6EE31', 'B10': '#95D3C2', 'B11': '#5D722A', 'B12': '#166F41',
+    'B13': '#CAEB7B', 'B14': '#ADE946', 'B15': '#2E5132', 'B16': '#C5ED9C', 'B17': '#9BB13A',
+    'B18': '#E6EE49', 'B19': '#24B88C', 'B2': '#63F347', 'B20': '#C2F0CC', 'B21': '#156A6B',
+    'B22': '#0B3C43', 'B23': '#303A21', 'B24': '#EEFCA5', 'B25': '#4E846D', 'B26': '#8D7A35',
+    'B27': '#CCE1AF', 'B28': '#9EE5B9', 'B29': '#C5E254', 'B3': '#9EF780', 'B30': '#E2FCB1',
+    'B31': '#B0E792', 'B32': '#9CAB5A', 'B4': '#5DE035', 'B5': '#35E352', 'B6': '#65E2A6',
+    'B7': '#3DAF80', 'B8': '#1C9C4F', 'B9': '#27523A', 'C1': '#E8FFE7', 'C10': '#3EBCE2',
+    'C11': '#28DDDE', 'C12': '#1C334D', 'C13': '#CDE8FF', 'C14': '#D5FDFF', 'C15': '#22C4C6',
+    'C16': '#1557A8', 'C17': '#04D1F6', 'C18': '#1D3344', 'C19': '#1887A2', 'C2': '#A9F9FC',
+    'C20': '#176DAF', 'C21': '#BEDDFF', 'C22': '#67B4BE', 'C23': '#C8E2FF', 'C24': '#7CC4FF',
+    'C25': '#A9E5E5', 'C26': '#3CAED8', 'C27': '#D3DFFA', 'C28': '#BBCFED', 'C29': '#34488E',
+    'C3': '#A0E2FB', 'C4': '#41CCFF', 'C5': '#01ACEB', 'C6': '#50AAF0', 'C7': '#3677D2',
+    'C8': '#0F54C0', 'C9': '#324BCA', 'D1': '#AEB4F2', 'D10': '#361851', 'D11': '#B9BAE1',
+    'D12': '#DE9AD4', 'D13': '#B90095', 'D14': '#8B279B', 'D15': '#2F1F90', 'D16': '#E3E1EE',
+    'D17': '#C4D4F6', 'D18': '#A45EC7', 'D19': '#D8C3D7', 'D2': '#858EDD', 'D20': '#9C32B2',
+    'D21': '#9A009B', 'D22': '#333A95', 'D23': '#EBDAFC', 'D24': '#7786E5', 'D25': '#494FC7',
+    'D26': '#DFC2F8', 'D3': '#2F54AF', 'D4': '#182A84', 'D5': '#B843C5', 'D6': '#AC7BDE',
+    'D7': '#8854B3', 'D8': '#E2D3FF', 'D9': '#D5B9F8', 'E1': '#FDD3CC', 'E10': '#D33793',
+    'E11': '#FCDDD2', 'E12': '#F78FC3', 'E13': '#B5006D', 'E14': '#FFD1BA', 'E15': '#F8C7C9',
+    'E16': '#FFF3EB', 'E17': '#FFE2EA', 'E18': '#FFC7DB', 'E19': '#FEBAD5', 'E2': '#FEC0DF',
+    'E20': '#D8C7D1', 'E21': '#BD9DA1', 'E22': '#B785A1', 'E23': '#937A8D', 'E24': '#E1BCE8',
+    'E3': '#FFB7E7', 'E4': '#E8649E', 'E5': '#F551A2', 'E6': '#F13D74', 'E7': '#C63478',
+    'E8': '#FFDBE9', 'E9': '#E970CC', 'F1': '#FD957B', 'F10': '#8A4526', 'F11': '#5A2121',
+    'F12': '#FD4E6A', 'F13': '#F35744', 'F14': '#FFA9AD', 'F15': '#D30022', 'F16': '#FEC2A6',
+    'F17': '#E69C79', 'F18': '#D37C46', 'F19': '#C1444A', 'F2': '#FC3D46', 'F20': '#CD9391',
+    'F21': '#F7B4C6', 'F22': '#FDC0D0', 'F23': '#F67E66', 'F24': '#E698AA', 'F25': '#E54B4F',
+    'F3': '#F74941', 'F4': '#FC283C', 'F5': '#E7002F', 'F6': '#943630', 'F7': '#971937',
+    'F8': '#BC0028', 'F9': '#E2677A', 'G1': '#FFE2CE', 'G10': '#D98C39', 'G11': '#E0C593',
+    'G12': '#FFC890', 'G13': '#B7714A', 'G14': '#8D614C', 'G15': '#FCF9E0', 'G16': '#F2D9BA',
+    'G17': '#78524B', 'G18': '#FFE4CC', 'G19': '#E07935', 'G2': '#FFC4AA', 'G20': '#A94023',
+    'G21': '#B88558', 'G3': '#F4C3A5', 'G4': '#E1B383', 'G5': '#EDB045', 'G6': '#E99C17',
+    'G7': '#9D5B3E', 'G8': '#753832', 'G9': '#E6B483', 'H1': '#FDFBFF', 'H10': '#EEE9EA',
+    'H11': '#CECDD5', 'H12': '#FFF5ED', 'H13': '#F5ECD2', 'H14': '#CFD7D3', 'H15': '#98A6A8',
+    'H16': '#1D1414', 'H17': '#F1EDED', 'H18': '#FFFDF0', 'H19': '#F6EFE2', 'H2': '#FEFFFF',
+    'H20': '#949FA3', 'H21': '#FFFBE1', 'H22': '#CACAD4', 'H23': '#9A9D94', 'H3': '#B6B1BA',
+    'H4': '#89858C', 'H5': '#48464E', 'H6': '#2F2B2F', 'H7': '#000000', 'H8': '#E7D6DB',
+    'H9': '#EDEDED', 'M1': '#BCC6B8', 'M10': '#C5B2BC', 'M11': '#9F7594', 'M12': '#644749',
+    'M13': '#D19066', 'M14': '#C77362', 'M15': '#757D78', 'M2': '#8AA386', 'M3': '#697D80',
+    'M4': '#E3D2BC', 'M5': '#D0CCAA', 'M6': '#B0A782', 'M7': '#B4A497', 'M8': '#B38281',
+    'M9': '#A58767', 'P1': '#FCF7F8', 'P10': '#D9C7EA', 'P11': '#F3ECC9', 'P12': '#E6EEF2',
+    'P13': '#AACBEF', 'P14': '#337680', 'P15': '#668575', 'P16': '#FEBF45', 'P17': '#FEA324',
+    'P18': '#FEB89F', 'P19': '#FFFEEC', 'P2': '#B0A9AC', 'P20': '#FEBECF', 'P21': '#ECBEBF',
+    'P22': '#E4A89F', 'P23': '#A56268', 'P3': '#AFDCAB', 'P4': '#FEA49F', 'P5': '#EE8C3E',
+    'P6': '#5FD0A7', 'P7': '#EB9270', 'P8': '#F0D958', 'P9': '#D9D9D9', 'Q1': '#F2A5E8',
+    'Q2': '#E9EC91', 'Q3': '#FFFF00', 'Q4': '#FFEBFA', 'Q5': '#76CEDE', 'R1': '#D50D21',
+    'R10': '#FFDB4C', 'R11': '#FFEBFA', 'R12': '#D8D5CE', 'R13': '#55514C', 'R14': '#9FE4DF',
+    'R15': '#77CEE9', 'R16': '#3ECFCA', 'R17': '#4A867A', 'R18': '#7FCD9D', 'R19': '#CDE55D',
+    'R2': '#F92F83', 'R20': '#E8C7B4', 'R21': '#AD6F3C', 'R22': '#6C372F', 'R23': '#FEB872',
+    'R24': '#F3C1C0', 'R25': '#C9675E', 'R26': '#D293BE', 'R27': '#EA8CB1', 'R28': '#9C87D6',
+    'R3': '#FD8324', 'R4': '#F8EC31', 'R5': '#35C75B', 'R6': '#238891', 'R7': '#19779D',
+    'R8': '#1A60C3', 'R9': '#9A56B4', 'T1': '#FFFFFF', 'Y1': '#FD6FB4', 'Y2': '#FEB481',
+    'Y3': '#D7FAA0', 'Y4': '#8BDBFA', 'Y5': '#E987EA', 'ZG1': '#DAABB3', 'ZG2': '#D6AA87',
+    'ZG3': '#C1BD8D', 'ZG4': '#96869F', 'ZG5': '#8490A6', 'ZG6': '#94BFE2', 'ZG7': '#E2A9D2',
+    'ZG8': '#AB91C0'
+};
+
+const CATEGORIES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'P', 'Q', 'R', 'Y', 'ZG'];
+
+let canvas = document.getElementById('canvas');
+let ctx = canvas.getContext('2d');
+let gridSize = 50;
+let cellSize = 20;
+let grid = [];
+let selectedColor = '#FAF4C8';
+let selectedColorCode = 'A1';
+let selectedTool = 'pencil';
+let usedColors = new Set();
+
+function initApp() {
+    initCanvas();
+    setupColorPalette();
+}
+
+function initCanvas() {
+    gridSize = parseInt(document.getElementById('gridSize').value);
+    grid = Array(gridSize).fill(null).map(() => Array(gridSize).fill('#FFFFFF'));
+    usedColors.clear();
+    
+    canvas.width = gridSize * cellSize;
+    canvas.height = gridSize * cellSize;
+    
+    drawCanvas();
+    updateProjectInfo();
+    document.getElementById('gridInfo').textContent = `${gridSize}x${gridSize}`;
+    document.getElementById('totalBeads').textContent = gridSize * gridSize;
+}
+
+function setupColorPalette() {
+    const categoriesDiv = document.getElementById('categories');
+    CATEGORIES.forEach(cat => {
+        const code = cat + '1';
+        const color = MARD_COLORS[code] || '#ccc';
+        const btn = document.createElement('div');
+        btn.className = 'color-category-btn';
+        btn.style.backgroundColor = color;
+        btn.textContent = cat;
+        btn.onclick = () => filterCategory(cat);
+        categoriesDiv.appendChild(btn);
+    });
+
+    updateColorGrid();
+}
+
+function updateColorGrid(category = null) {
+    const colorGridDiv = document.getElementById('colorGrid');
+    colorGridDiv.innerHTML = '';
+    
+    let colors = Object.entries(MARD_COLORS);
+    if (category) {
+        colors = colors.filter(([code, color]) => code.startsWith(category));
+    }
+
+    colors.forEach(([code, color]) => {
+        const swatch = document.createElement('div');
+        swatch.className = 'color-swatch';
+        swatch.style.backgroundColor = color;
+        swatch.textContent = code;
+        
+        if (code === selectedColorCode) {
+            swatch.classList.add('selected');
+        }
+        
+        swatch.onclick = () => selectColor(code, color);
+        colorGridDiv.appendChild(swatch);
+    });
+}
+
+function selectColor(code, color) {
+    selectedColorCode = code;
+    selectedColor = color;
+    
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+    event.target.closest('.color-swatch').classList.add('selected');
+    
+    document.getElementById('currentColorBox').style.backgroundColor = color;
+    document.getElementById('currentColorCode').textContent = code;
+    document.getElementById('currentColorHex').textContent = color;
+    
+    updateStatus();
+}
+
+function selectTool(tool) {
+    selectedTool = tool;
+    document.querySelectorAll('.toolbar button').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    updateStatus();
+}
+
+function drawCanvas() {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    for (let i = 0; i < gridSize; i++) {
+        for (let j = 0; j < gridSize; j++) {
+            ctx.fillStyle = grid[i][j];
+            ctx.fillRect(j * cellSize, i * cellSize, cellSize, cellSize);
+            
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(j * cellSize, i * cellSize, cellSize, cellSize);
+        }
+    }
+}
+
+function updateColorUsageTable() {
+    const colorCounts = {};
+    grid.forEach(row => {
+        row.forEach(color => {
+            if (color !== '#FFFFFF') {
+                colorCounts[color] = (colorCounts[color] || 0) + 1;
+            }
+        });
+    });
+
+    const tbody = document.getElementById('colorUsageTable');
+    tbody.innerHTML = '';
+    
+    if (Object.keys(colorCounts).length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #999;">No colors used yet</td></tr>';
+        document.getElementById('colorsUsed').textContent = '0';
+        return;
+    }
+
+    const total = Object.values(colorCounts).reduce((a, b) => a + b, 0);
+    const sorted = Object.entries(colorCounts).sort((a, b) => b[1] - a[1]);
+
+    sorted.forEach(([color, count]) => {
+        const code = Object.keys(MARD_COLORS).find(k => MARD_COLORS[k] === color) || '?';
+        const percentage = ((count / total) * 100).toFixed(1);
+        
+        const row = tbody.insertRow();
+        row.innerHTML = `
+            <td>${code}</td>
+            <td><div class="color-sample" style="background-color: ${color};"></div></td>
+            <td>${count}</td>
+            <td>${percentage}%</td>
+        `;
+    });
+
+    document.getElementById('colorsUsed').textContent = sorted.length;
+}
+
+function updateProjectInfo() {
+    updateColorUsageTable();
+}
+
+canvas.addEventListener('mousedown', (e) => drawPixel(e));
+canvas.addEventListener('mousemove', (e) => {
+    if (e.buttons === 1) drawPixel(e);
+});
+
+canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    selectedTool = 'eraser';
+    drawPixel(e);
+    selectedTool = 'pencil';
+});
+
+function drawPixel(event) {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor((event.clientX - rect.left) / cellSize);
+    const y = Math.floor((event.clientY - rect.top) / cellSize);
+    
+    if (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
+        if (selectedTool === 'pencil') {
+            grid[y][x] = selectedColor;
+            usedColors.add(selectedColor);
+        } else if (selectedTool === 'eraser') {
+            grid[y][x] = '#FFFFFF';
+        }
+        
+        drawCanvas();
+        updateProjectInfo();
+    }
+}
+
+function clearCanvas() {
+    if (confirm('Clear entire canvas?')) {
+        grid = Array(gridSize).fill(null).map(() => Array(gridSize).fill('#FFFFFF'));
+        usedColors.clear();
+        drawCanvas();
+        updateProjectInfo();
+    }
+}
+
+function fillCanvas() {
+    grid = Array(gridSize).fill(null).map(() => Array(gridSize).fill(selectedColor));
+    usedColors.add(selectedColor);
+    drawCanvas();
+    updateProjectInfo();
+}
+
+function exportPNG() {
+    const pixelSize = 16;
+    const designWidth = gridSize * pixelSize;
+    const designHeight = gridSize * pixelSize;
+    const legendHeight = 120;
+    const spacing = 20;
+    
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = designWidth;
+    exportCanvas.height = designHeight + legendHeight + spacing;
+    
+    const exportCtx = exportCanvas.getContext('2d');
+    exportCtx.fillStyle = '#FFFFFF';
+    exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+    
+    for (let i = 0; i < gridSize; i++) {
+        for (let j = 0; j < gridSize; j++) {
+            exportCtx.fillStyle = grid[i][j];
+            exportCtx.fillRect(j * pixelSize, i * pixelSize, pixelSize, pixelSize);
+            
+            exportCtx.strokeStyle = '#CCCCCC';
+            exportCtx.lineWidth = 0.5;
+            exportCtx.strokeRect(j * pixelSize, i * pixelSize, pixelSize, pixelSize);
+        }
+    }
+    
+    exportCtx.fillStyle = '#F5F5F5';
+    exportCtx.fillRect(0, designHeight + spacing, designWidth, legendHeight);
+    
+    exportCtx.fillStyle = '#333333';
+    exportCtx.font = 'bold 14px Arial';
+    exportCtx.fillText('Colors used:', 10, designHeight + spacing + 20);
+    
+    const usedColorsList = Array.from(usedColors).filter(c => c !== '#FFFFFF').sort();
+    let x = 10, y = designHeight + spacing + 45, count = 0;
+    
+    usedColorsList.forEach(color => {
+        const code = Object.keys(MARD_COLORS).find(k => MARD_COLORS[k] === color);
+        if (code) {
+            exportCtx.fillStyle = color;
+            exportCtx.fillRect(x, y, 16, 16);
+            
+            exportCtx.strokeStyle = '#999999';
+            exportCtx.lineWidth = 0.5;
+            exportCtx.strokeRect(x, y, 16, 16);
+            
+            exportCtx.fillStyle = '#333333';
+            exportCtx.font = '12px Arial';
+            exportCtx.fillText(code, x + 22, y + 13);
+            
+            x += 100;
+            count++;
+            
+            if (count >= 5) {
+                count = 0;
+                x = 10;
+                y += 25;
+            }
+        }
+    });
+    
+    const link = document.createElement('a');
+    link.href = exportCanvas.toDataURL('image/png');
+    link.download = 'perler-bead-design.png';
+    link.click();
+}
+
+function saveProject() {
+    const project = {
+        gridSize: gridSize,
+        grid: grid,
+        selectedColor: selectedColor
+    };
+    localStorage.setItem('perlerProject', JSON.stringify(project));
+    alert('Project saved!');
+}
+
+function loadProject() {
+    const project = JSON.parse(localStorage.getItem('perlerProject'));
+    if (project) {
+        gridSize = project.gridSize;
+        grid = project.grid;
+        selectedColor = project.selectedColor;
+        document.getElementById('gridSize').value = gridSize;
+        initCanvas();
+        alert('Project loaded!');
+    } else {
+        alert('No saved project found!');
+    }
+}
+
+function newProject() {
+    if (confirm('Create a new project? Unsaved changes will be lost.')) {
+        clearCanvas();
+        closeModal('fileModal');
+    }
+}
+
+function filterCategory(cat) {
+    updateColorGrid(cat);
+}
+
+function showMenu(menu) {
+    document.getElementById(menu + 'Modal').style.display = 'block';
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+}
+
+function updateStatus() {
+    const toolName = selectedTool === 'pencil' ? 'Pencil' : 'Eraser';
+    document.getElementById('statusText').textContent = 
+        `Ready | Tool: ${toolName} | Selected: ${selectedColorCode} (${selectedColor})`;
+}
+
+window.onclick = function(event) {
+    if (event.target.classList.contains('modal')) {
+        event.target.style.display = 'none';
+    }
+}
+
+initApp();
+</script>
+
+</body>
+</html>
